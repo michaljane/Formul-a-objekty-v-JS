@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="cs">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rychlost – jednoduchá aplikace v TypeScriptu</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @layer base {
+      * { @apply box-border; }
+      body { @apply m-0 bg-slate-50 font-sans text-slate-900; }
+      h1 { @apply mb-2 text-4xl leading-tight tracking-tight sm:text-5xl; }
+      h2 { @apply mb-5 text-xl font-semibold tracking-tight; }
+      h3 { @apply mb-3 text-base font-semibold; }
+      button, input, select { font: inherit; }
+      [hidden] { display: none !important; }
+    }
+
+    @layer components {
+      .page { @apply mx-auto max-w-[1180px] px-6 pt-11 pb-[70px]; }
+      .intro { @apply mb-7; }
+      .eyebrow { @apply mb-2 text-xs font-extrabold uppercase tracking-wider text-blue-700; }
+      .intro > p:last-child { @apply m-0 text-base text-slate-600; }
+      .layout { @apply grid grid-cols-[350px_minmax(0,1fr)] items-start gap-5; }
+      .panel { @apply rounded-2xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-900/5; }
+      form { @apply grid gap-2; }
+      label { @apply text-sm font-semibold; }
+      input, select { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900; }
+      input { @apply mb-3; }
+      input::placeholder { @apply text-slate-400; }
+      input:focus-visible, select:focus-visible, button:focus-visible { @apply outline-3 outline-offset-2 outline-blue-200; }
+      .button { @apply cursor-pointer rounded-lg border-0 px-4 py-3 font-semibold; }
+      .primary { @apply mt-1 w-full bg-blue-700 text-white hover:bg-blue-800; }
+      .secondary { @apply whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200; }
+      .status { @apply mt-5 min-h-11 rounded-lg bg-blue-50 p-3 text-sm leading-relaxed text-blue-800; }
+      .reference { @apply mt-7 border-t border-slate-200 pt-5; }
+      dl { @apply m-0; }
+      dl > div { @apply flex justify-between gap-3 border-b border-slate-100 py-2 text-sm; }
+      dt { @apply font-semibold; }
+      dd { @apply m-0 text-right text-slate-600; }
+      .results-toolbar { @apply mb-5 flex flex-wrap items-start justify-between gap-5; }
+      .results-toolbar h2 { @apply mb-1; }
+      .counter { @apply m-0 text-sm text-slate-500; }
+      .actions { @apply flex flex-wrap items-end gap-2.5; }
+      .sort-control { @apply grid gap-1; }
+      .sort-control label { @apply text-xs text-slate-500; }
+      .sort-control select { @apply px-2.5 py-2 text-sm; }
+      .empty-state { @apply rounded-xl bg-slate-50 px-3 py-16 text-center text-slate-500; }
+      .table-scroll { @apply overflow-x-auto; }
+      table { @apply w-full border-collapse text-sm; }
+      th { @apply bg-slate-100 text-left text-xs tracking-wide text-slate-500; }
+      th, td { @apply whitespace-nowrap border-b border-slate-200 px-2.5 py-3; }
+      td:nth-child(2) { @apply font-semibold; }
+      td:nth-child(5) { @apply font-extrabold tabular-nums text-blue-800; }
+      tbody tr { @apply hover:bg-blue-50; }
+      .footnote { @apply mt-6 text-xs leading-relaxed text-slate-500; }
+    }
+
+    @media (max-width: 900px) {
+      .layout { @apply grid-cols-1; }
+    }
+    @media (max-width: 560px) {
+      .page { @apply px-3 pt-6 pb-11; }
+      .panel { @apply p-5; }
+      .results-toolbar { @apply gap-4; }
+    }
+  </style>
+  <!-- Po doplnění app.ts přeložte TypeScript; výsledný app.js načte stránka zde. -->
+  <script src="./dist/app.js" defer></script>
+</head>
+
+<body>
+  <main class="page">
+    <header class="intro">
+      <p class="eyebrow">TypeScript • výukový příklad</p>
+      <h1>Kalkulačka Rychlosti</h1>
+      <p>Vypočítejte orientační rychlost dospělých osob a porovnejte výsledky v tabulce.</p>
+    </header>
+
+    <div class="layout">
+      <section class="panel input-panel" aria-labelledby="form-heading">
+        <h2 id="form-heading">Nový záznam</h2>
+        <form id="rychlost-form">
+          <label for="jmeno">Jméno osoby</label>
+          <input id="jmeno" name="jmeno" type="text" maxlength="80" placeholder="Např. Jana Nováková" 
+            autofocus>
+
+          <!-- Zadejte uraženou vzdálenost v metrech. -->
+          <label for="delka">Délka (m)</label>
+          <input id="delka" name="delka" type="number" min="1" max="100000" step="any" value="1000" required>
+          <!-- Zadejte čas v minutách. -->
+          <label for="cas">Čas (min)</label>
+          <input id="cas" name="cas" type="number" min="1" max="120" step="any" value="5" required>
+
+          <button type="submit" class="button primary">Vypočítat a přidat</button>
+        </form>
+        <p id="stav" class="status" role="status" aria-live="polite">Zadejte údaje první osoby.</p>
+        <div class="reference">
+          <h3>Orientační tempo chůze a běhu</h3>
+          <dl>
+            <div>
+              <dt>Velmi pomalý</dt>
+              <dd>méně než 3 km/h</dd>
+            </div>
+            <div>
+              <dt>Pomalý</dt>
+              <dd>3 až méně než 5 km/h</dd>
+            </div>
+            <div>
+              <dt>Běžné tempo</dt>
+              <dd>5 až méně než 8 km/h</dd>
+            </div>
+            <div>
+              <dt>Rychlý</dt>
+              <dd>8 až méně než 12 km/h</dd>
+            </div>
+            <div>
+              <dt>Velmi rychlý</dt>
+              <dd>12 km/h a více</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="panel results-panel" aria-labelledby="results-heading">
+        <div class="results-toolbar">
+          <div>
+            <h2 id="results-heading">Uložené výsledky</h2>
+            <p id="pocet" class="counter">0 záznamů</p>
+          </div>
+          <div class="actions">
+            <!-- Úkol: Přidejte label a select id="razeni" s hodnotami rychlost-vzestupne, rychlost-sestupne a jmeno. -->
+            <div class="sort-control">
+              <label for="razeni">Seřadit podle</label>
+              <select name="razeni" id="razeni">
+                <option value="rychlost-vzestupne">Rychlost ↑</option>
+                <option value="rychlost-sestupne">Rychlost ↓</option>
+                <option value="jmeno">Jméno A-Z</option>
+              </select>
+            </div>
+            <button id="vymazat" type="button" class="button secondary">Vymazat vše</button>
+          </div>
+        </div>
+
+        <p id="prazdne" class="empty-state">Zatím nejsou uloženy žádné výsledky.</p>
+        <div class="table-scroll">
+          <!-- Úkol: Vytvořte tabulku id="tabulka" se sloupci pořadí, jméno, delka, cas, rychlost a hodnocení; tělo tabulky označte id="radky". -->
+          <table id="tabulka">
+            <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Jméno</th>
+              <th scope="col">Délka</th>
+              <th scope="col">Čas</th>
+              <th scope="col">Rychlost (km/h)</th>
+              <th scope="col">Hodnocení</th>
+            </tr>
+            </thead>
+            <tbody id="radky">
+            </tbody>
+          </table>
+        </div>
+        <p class="footnote">Údaje se uchovávají pouze v paměti této otevřené stránky. Po obnovení se ztratí. Kategorie
+          jsou pouze orientační; skutečné tempo závisí na člověku a aktivitě.</p>
+      </section>
+    </div>
+  </main>
+</body>
+
+</html>
